@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { signInWithGoogle } from "@/lib/auth/google";
@@ -48,8 +49,24 @@ export function Hero() {
 
   return (
     <section ref={sectionRef} className="relative min-h-[200vh] bg-cream">
-      <div className="sticky top-0 flex min-h-screen flex-col overflow-hidden">
-        <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
+      <div className="sticky top-0 isolate flex min-h-screen flex-col overflow-hidden">
+        <Image
+          src="/images/hero-lifestyle.jpg"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="-z-10 object-cover object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10"
+          style={{
+            background:
+              "radial-gradient(ellipse at center, rgba(250,246,240,0.6) 0%, rgba(250,246,240,0.85) 60%, rgba(250,246,240,0.97) 100%)",
+          }}
+        />
+        <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
           <span className="text-lg font-bold tracking-tight text-slate-950">FINSI</span>
           <nav aria-label="Primary" className="hidden items-center gap-8 text-sm text-slate-600 md:flex">
             {NAV_LINKS.map((link) => (
@@ -68,7 +85,7 @@ export function Hero() {
 
         <motion.div
           style={{ opacity: contentOpacity, y: contentY }}
-          className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-6 pb-12 text-center"
+          className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-6 pb-12 text-center"
         >
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal">Portfolio analytics</p>
           <h1 className="mt-5 min-h-[2.4em] max-w-3xl text-4xl font-bold tracking-tight text-slate-950 sm:text-6xl">
@@ -88,7 +105,7 @@ export function Hero() {
           </div>
           {authError && <p role="alert" className="mt-4 text-sm text-red-700">{authError}</p>}
 
-          <div className="relative mt-14 h-[320px] w-full max-w-4xl overflow-hidden rounded-3xl bg-gradient-to-br from-slate-200 via-cream to-teal/30 shadow-xl sm:h-[380px]">
+          <div className="relative mt-14 h-[320px] w-full max-w-4xl overflow-hidden rounded-3xl sm:h-[380px]">
             <motion.div style={{ scale: cardsScale }} className="absolute inset-0">
               <FloatingCard className="left-4 top-8 sm:left-10" title="Portfolio Risk Score" value="62 / 100" note="Moderate" accent="text-amber" />
               <FloatingCard className="bottom-8 right-4 sm:right-10" title="Downside Protection" value="Max drawdown −18%" note="Rolling 1 year" accent="text-teal" />
@@ -111,7 +128,7 @@ type FloatingCardProps = {
 
 function FloatingCard({ className, title, value, note, accent }: FloatingCardProps) {
   return (
-    <div className={`absolute w-56 rounded-2xl bg-white p-4 text-left shadow-lg ${className}`}>
+    <div className={`glass-card absolute w-56 p-4 text-left ${className}`}>
       <p className="text-xs font-medium text-slate-500">{title}</p>
       <p className="mt-2 text-xl font-bold text-slate-950">{value}</p>
       <p className={`mt-1 text-xs font-semibold ${accent}`}>{note}</p>
