@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { signInWithGoogle } from "@/lib/auth/google";
@@ -74,12 +75,12 @@ export function Hero() {
             ))}
           </nav>
           <div className="flex items-center gap-3 text-sm">
-            <button type="button" disabled={pending} onClick={startGoogleAuth} className="font-medium text-slate-700 hover:text-slate-950 disabled:opacity-60">
+            <Link href="/login" className="font-medium text-slate-700 hover:text-slate-950">
               Sign in
-            </button>
-            <button type="button" disabled={pending} onClick={startGoogleAuth} className="rounded-full bg-coral px-4 py-2 font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-60">
+            </Link>
+            <Link href="/signup" className="rounded-full bg-coral px-4 py-2 font-semibold text-white shadow-sm hover:opacity-90">
               Get Started
-            </button>
+            </Link>
           </div>
         </header>
 
