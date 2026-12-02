@@ -1,22 +1,36 @@
 import Link from "next/link";
+import { AnalysisDashboard } from "@/components/analysis/dashboard";
+import { loadUserDashboard } from "@/lib/server/dashboard-loader";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const { data: portfolios, error } = await supabase.from("portfolios").select("id, name").order("created_at");
+  const [{ data: portfolios, error }, data] = await Promise.all([
+    supabase.from("portfolios").select("id, name").order("created_at"),
+    loadUserDashboard(supabase),
+  ]);
   if (error) throw new Error(error.message);
 
   return (
     <div>
-      <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+      {data ? (
+        <AnalysisDashboard data={data} />
+      ) : (
+        <div className="card border-dashed text-center sm:p-10">
+          <h1 className="text-2xl font-bold text-slate-950">Add holdings to see your dashboard</h1>
+          <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-600">Your risk score, allocation, and drawdown appear once a portfolio has holdings.</p>
+          <Link className="button mt-5" href="/portfolios">Manage portfolios</Link>
+        </div>
+      )}
+      <div className="mt-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
           <p className="page-eyebrow">Portfolio workspace</p>
-          <h1 className="page-title">Your portfolios</h1>
+          <h2 className="page-title">Your portfolios</h2>
           <p className="page-description">Record your holdings, review deterministic portfolio analytics, and keep your data organized.</p>
         </div>
         <Link className="button shrink-0" href="/portfolios">Create portfolio</Link>
       </div>
-      {portfolios.length === 0 ? (
+      {!portfolios || portfolios.length === 0 ? (
         <div className="card mt-8 border-dashed text-center sm:p-10">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-xl font-bold text-brand-700">+</div>
           <h2 className="mt-4 text-lg font-bold text-slate-950">Build your first portfolio</h2>
