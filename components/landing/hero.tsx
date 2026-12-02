@@ -59,14 +59,6 @@ export function Hero() {
           sizes="100vw"
           className="-z-10 object-cover object-center"
         />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10"
-          style={{
-            background:
-              "radial-gradient(ellipse at center, rgba(250,246,240,0.6) 0%, rgba(250,246,240,0.85) 60%, rgba(250,246,240,0.97) 100%)",
-          }}
-        />
         <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
           <span className="text-lg font-bold tracking-tight text-slate-950">FINSI</span>
           <nav aria-label="Primary" className="hidden items-center gap-8 text-sm text-slate-600 md:flex">
@@ -75,10 +67,10 @@ export function Hero() {
             ))}
           </nav>
           <div className="flex items-center gap-3 text-sm">
-            <Link href="/login" className="font-medium text-slate-700 hover:text-slate-950">
+            <Link href="/login" className="glass-button rounded-full px-4 py-2 font-medium text-slate-800">
               Sign in
             </Link>
-            <Link href="/signup" className="rounded-full bg-coral px-4 py-2 font-semibold text-white shadow-sm hover:opacity-90">
+            <Link href="/signup" className="glass-cta rounded-full px-4 py-2 font-semibold">
               Get Started
             </Link>
           </div>
@@ -88,23 +80,25 @@ export function Hero() {
           style={{ opacity: contentOpacity, y: contentY }}
           className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-6 pb-12 text-center"
         >
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal">Portfolio analytics</p>
-          <h1 className="mt-5 min-h-[2.4em] max-w-3xl text-4xl font-bold tracking-tight text-slate-950 sm:text-6xl">
-            <span aria-label={HEADLINE}>{typed}</span>
-            <span aria-hidden="true" className="ml-1 inline-block w-[0.08em] animate-pulse bg-slate-950 align-middle">&nbsp;</span>
-          </h1>
-          <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
-            Record your holdings and review transparent, deterministic analytics built on your own data.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <button type="button" disabled={pending} onClick={startGoogleAuth} className="rounded-full bg-coral px-6 py-3 font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-60">
-              {pending ? "Redirecting..." : "Get Started with Google"}
-            </button>
-            <button type="button" disabled={pending} onClick={startGoogleAuth} className="rounded-full border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60">
-              Sign in with Google
-            </button>
+          <div className="glass-panel rounded-3xl px-6 py-8 sm:px-10">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal">Portfolio analytics</p>
+            <h1 className="mt-5 min-h-[2.4em] max-w-3xl text-4xl font-bold tracking-tight text-slate-950 sm:text-6xl">
+              <span aria-label={HEADLINE}>{typed}</span>
+              <span aria-hidden="true" className="ml-1 inline-block w-[0.08em] animate-pulse bg-slate-950 align-middle">&nbsp;</span>
+            </h1>
+            <p className="mt-6 max-w-xl text-base leading-7 text-slate-700 sm:text-lg">
+              Record your holdings and review transparent, deterministic analytics built on your own data.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <button type="button" disabled={pending} onClick={startGoogleAuth} className="glass-cta rounded-full px-6 py-3 font-semibold disabled:opacity-60">
+                {pending ? "Redirecting..." : "Get Started with Google"}
+              </button>
+              <button type="button" disabled={pending} onClick={startGoogleAuth} className="glass-button rounded-full px-6 py-3 font-semibold text-slate-800 disabled:opacity-60">
+                Sign in with Google
+              </button>
+            </div>
+            {authError && <p role="alert" className="mt-4 text-sm text-red-700">{authError}</p>}
           </div>
-          {authError && <p role="alert" className="mt-4 text-sm text-red-700">{authError}</p>}
 
           <div className="relative mt-14 h-[320px] w-full max-w-4xl overflow-hidden rounded-3xl sm:h-[380px]">
             <motion.div style={{ scale: cardsScale }} className="absolute inset-0">

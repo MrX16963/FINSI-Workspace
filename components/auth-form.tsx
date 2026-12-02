@@ -13,7 +13,7 @@ type Props = {
 };
 
 const socialButtonClass =
-  "flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium text-ink shadow-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60";
+  "glass-button flex w-full items-center justify-center gap-3 rounded-xl px-4 py-3 font-medium text-ink disabled:cursor-not-allowed disabled:opacity-60";
 
 export function AuthForm({ action, mode }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
@@ -76,7 +76,7 @@ export function AuthForm({ action, mode }: Props) {
               {state.error && <p className="text-sm text-red-700" role="alert">{state.error}</p>}
               {state.success && <p className="text-sm text-emerald-700" role="status">{state.success}</p>}
               <button
-                className="w-full rounded-xl bg-coral px-4 py-3 font-semibold text-white shadow-sm hover:bg-coral/90 disabled:opacity-60"
+                className="glass-cta w-full rounded-xl px-4 py-3 font-semibold disabled:opacity-60"
                 disabled={pending}
                 type="submit"
               >

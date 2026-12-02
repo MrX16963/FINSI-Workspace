@@ -25,11 +25,11 @@ export default async function ApplicationLayout({ children }: Readonly<{ childre
             <span>FINSI</span>
           </Link>
           <nav aria-label="Primary navigation" className="flex min-w-0 flex-1 items-center justify-end gap-1 overflow-x-auto text-sm font-medium text-slate-300">
-            <Link className="shrink-0 rounded-md px-3 py-2 transition hover:bg-slate-800 hover:text-white" href="/dashboard">Overview</Link>
-            <Link className="shrink-0 rounded-md px-3 py-2 transition hover:bg-slate-800 hover:text-white" href="/portfolios">Portfolios</Link>
-            <Link className="shrink-0 rounded-md px-3 py-2 transition hover:bg-slate-800 hover:text-white" href="/profile">Profile</Link>
+            <Link className="glass-nav shrink-0 rounded-md px-3 py-2 transition" href="/dashboard">Overview</Link>
+            <Link className="glass-nav shrink-0 rounded-md px-3 py-2 transition" href="/portfolios">Portfolios</Link>
+            <Link className="glass-nav shrink-0 rounded-md px-3 py-2 transition" href="/profile">Profile</Link>
             <form action={signOut}>
-              <button className="shrink-0 rounded-md px-3 py-2 transition hover:bg-slate-800 hover:text-white" type="submit">Log out</button>
+              <button className="glass-nav shrink-0 rounded-md px-3 py-2 transition" type="submit">Log out</button>
             </form>
           </nav>
         </div>
