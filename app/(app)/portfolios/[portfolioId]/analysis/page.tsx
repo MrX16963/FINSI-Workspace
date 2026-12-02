@@ -47,7 +47,7 @@ export default async function PortfolioAnalysisPage({ params }: { params: Promis
   const assetIds = holdings.map((holding) => holding.asset_id);
   const { data: assets, error: assetsError } = await supabase
     .from("assets")
-    .select("id, symbol, name, asset_type, sector, country")
+    .select("id, symbol, name, asset_type, asset_class, sector, country")
     .in("id", assetIds);
   if (assetsError) throw new Error(assetsError.message);
 

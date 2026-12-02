@@ -10,24 +10,24 @@ describe("mapHoldingsToPositions", () => {
         { id: "h3", asset_id: "missing", quantity: 1, current_price_override: 5 },
       ],
       [
-        { id: "a1", asset_type: "stock", sector: "Tech", country: "US" },
-        { id: "a2", asset_type: "etf", sector: null, country: null },
+        { id: "a1", asset_class: "equities", sector: "Tech", country: "US" },
+        { id: "a2", asset_class: "fixed_income", sector: null, country: null },
       ],
     );
 
     expect(positions).toEqual([
       { holdingId: "h1", quantity: 2.5, unitPrice: 10, assetClass: "equities", sector: "Tech", country: "US" },
-      { holdingId: "h2", quantity: 3, unitPrice: 0, assetClass: "equities", sector: null, country: null },
+      { holdingId: "h2", quantity: 3, unitPrice: 0, assetClass: "fixed_income", sector: null, country: null },
     ]);
   });
 
-  it("throws on an asset type outside the canonical enum", () => {
+  it("throws on an asset class outside the supported set", () => {
     expect(() =>
       mapHoldingsToPositions(
         [{ id: "h1", asset_id: "a1", quantity: 1, current_price_override: 1 }],
-        [{ id: "a1", asset_type: "bond", sector: null, country: null }],
+        [{ id: "a1", asset_class: "bond", sector: null, country: null }],
       ),
-    ).toThrow(/Unsupported asset type/);
+    ).toThrow(/Unsupported asset class/);
   });
 });
 

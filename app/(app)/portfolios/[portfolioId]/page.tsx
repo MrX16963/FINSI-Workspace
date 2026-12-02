@@ -22,7 +22,7 @@ export default async function PortfolioDetailPage({ params }: { params: Promise<
   if (holdingsError) throw new Error(holdingsError.message);
   const assetIds = holdings.map((holding) => holding.asset_id);
   const { data: assets, error: assetsError } = assetIds.length
-    ? await supabase.from("assets").select("id, symbol, name, asset_type").in("id", assetIds)
+    ? await supabase.from("assets").select("id, symbol, name, asset_type, asset_class").in("id", assetIds)
     : { data: [], error: null };
   if (assetsError) throw new Error(assetsError.message);
   const assetsById = new Map(assets.map((asset) => [asset.id, asset]));

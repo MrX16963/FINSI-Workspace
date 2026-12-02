@@ -4,9 +4,11 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { buildHoldingDrafts } from "@/lib/portfolio-creation";
 import {
   formatValidationError,
   holdingSchema,
+  portfolioCreationSchema,
   portfolioNameSchema,
   profileSchema,
 } from "@/lib/validations/portfolio";
@@ -78,6 +80,47 @@ export async function createPortfolio(_: ActionState, formData: FormData): Promi
   if (error) return { error: error.message };
   revalidatePath("/portfolios");
   return { success: "Portfolio created." };
+}
+
+export async function createPortfolioWithHoldings(_: ActionState, formData: FormData): Promise<ActionState> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(String(formData.get("payload") ?? ""));
+  } catch {
+    return { error: "The portfolio draft could not be read. Try again." };
+  }
+
+  const parsed = portfolioCreationSchema.safeParse(raw);
+  if (!parsed.success) return { error: formatValidationError(parsed.error) };
+
+  const { mode, total, lines } = parsed.data;
+  const result = buildHoldingDrafts(mode, total, lines.map((line) => ({ assetId: line.assetId, input: line.input, unitPrice: line.unitPrice })));
+  if (!result.ok) return { error: result.errors.join(" ") };
+
+  const { supabase, user } = await getUserOrThrow();
+  const { data: portfolio, error: portfolioError } = await supabase
+    .from("portfolios")
+    .insert({ user_id: user.id, name: parsed.data.name })
+    .select("id")
+    .single();
+  if (portfolioError || !portfolio) return { error: portfolioError?.message ?? "Could not create the portfolio." };
+
+  const { error: holdingsError } = await supabase.from("holdings").insert(
+    result.holdings.map((holding) => ({
+      portfolio_id: portfolio.id,
+      asset_id: holding.assetId,
+      quantity: holding.quantity,
+      current_price_override: holding.unitPrice,
+    })),
+  );
+  if (holdingsError) {
+    await supabase.from("portfolios").delete().eq("id", portfolio.id).eq("user_id", user.id);
+    return { error: `Could not save the holdings, so the portfolio was not created: ${holdingsError.message}` };
+  }
+
+  revalidatePath("/portfolios");
+  revalidatePath("/dashboard");
+  redirect(`/portfolios/${portfolio.id}/analysis`);
 }
 
 export async function renamePortfolio(portfolioId: string, _: ActionState, formData: FormData): Promise<ActionState> {
