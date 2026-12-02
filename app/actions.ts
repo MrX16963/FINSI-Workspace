@@ -62,9 +62,8 @@ export async function saveProfile(_: ActionState, formData: FormData): Promise<A
   const { supabase, user } = await getUserOrThrow();
   const { error } = await supabase
     .from("profiles")
-    .update({ experience_level: parsed.data.experienceLevel })
-    .eq("id", user.id);
-  if (error) return { error: error.message };
+    .upsert({ id: user.id, experience_level: parsed.data.experienceLevel });
+  if (error) return { error: `Could not save your preference: ${error.message}` };
 
   revalidatePath("/profile");
   redirect("/dashboard");
