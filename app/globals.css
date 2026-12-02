@@ -21,7 +21,7 @@
     @apply border border-white/25 bg-white/10 text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-md hover:border-white/40 hover:bg-white/20 hover:text-white;
   }
   .glass-cta {
-    @apply border border-white/35 bg-coral/90 text-white shadow-[0_8px_24px_rgba(232,83,58,0.28),inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-md transition hover:bg-coral;
+    @apply border border-white/35 bg-coral/90 text-white shadow-[0_8px_24px_rgba(200,76,55,0.28),inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-md transition hover:bg-coral;
   }
   .glass-brand {
     @apply border border-white/30 bg-brand-600/90 text-white shadow-[0_8px_24px_rgba(37,99,235,0.25),inset_0_1px_0_rgba(255,255,255,0.3)] backdrop-blur-md transition hover:bg-brand-700;

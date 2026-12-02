@@ -31,7 +31,7 @@ export function LockIcon(props: SVGProps<SVGSVGElement>) {
 export function FinsiMark(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" {...props}>
-      <path d="M16 2 30 16 16 30 2 16Z" fill="#E8533A" />
+      <path d="M16 2 30 16 16 30 2 16Z" fill="#C84C37" />
       <path d="M16 10 22 16 16 22 10 16Z" fill="#FFFFFF" />
     </svg>
   );
