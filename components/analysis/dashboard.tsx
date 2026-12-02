@@ -1,270 +1,285 @@
-import type {
-  DrawdownResult,
-  PortfolioAnalysis,
-  RiskScoreResult,
-  VolatilityResult,
-} from "@/lib/analytics";
-import { AllocationChart, ExposureChart } from "@/components/analysis/charts";
+import type { DashboardData } from "@/lib/analytics/dashboard-data";
 
-type HoldingRow = {
-  id: string;
-  symbol: string;
-  name: string;
-  quantity: number;
-  price: number | null;
-  value: number;
-  weight: number;
+const NAV_ITEMS = ["Overview", "Risk Profile", "Assets", "Analytics", "Settings"] as const;
+
+const RATING_LABELS: Record<DashboardData["healthScore"]["rating"], string> = {
+  "needs-attention": "Needs attention",
+  developing: "Developing",
+  solid: "Solid",
+  strong: "Strong",
 };
 
-function formatAmount(value: number) {
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
+const RISK_PILL: Record<"Low" | "Moderate" | "High", string> = {
+  Low: "bg-teal/15 text-teal",
+  Moderate: "bg-amber/15 text-amber",
+  High: "bg-rust/15 text-rust",
+};
+
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value);
 }
 
-function scoreLabel(score: number, labels: { low: string; medium: string; high: string }) {
-  if (score < 40) return labels.low;
-  if (score < 75) return labels.medium;
-  return labels.high;
+function formatPercent(value: number, digits = 1) {
+  return `${value.toFixed(digits)}%`;
 }
 
-function MetricCard({
-  description,
-  label,
-  value,
-}: {
-  description: string;
-  label: string;
-  value: string;
-}) {
+function collecting(daysCollected: number, daysRequired: number) {
+  return `Collecting data — ${daysCollected}/${daysRequired} days`;
+}
+
+function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_rgba(15,23,42,0.05)]">
-      <p className="text-sm font-semibold text-slate-600">{label}</p>
-      <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950">{value}</p>
-      <p className="mt-2 text-sm leading-5 text-slate-500">{description}</p>
-    </article>
+    <section className={`rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_rgba(15,23,42,0.05)] sm:p-6 ${className}`}>
+      {children}
+    </section>
   );
 }
 
-export function AnalysisDashboard({
-  analysis,
-  risk,
-  holdings,
-  portfolioName,
-  unpricedHoldingCount,
-}: {
-  analysis: PortfolioAnalysis;
-  risk: {
-    volatility: VolatilityResult;
-    drawdown: DrawdownResult;
-    riskScore: RiskScoreResult;
-  };
-  holdings: HoldingRow[];
-  portfolioName: string;
-  unpricedHoldingCount: number;
-}) {
-  const allocation = holdings.map((holding) => ({
-    label: holding.symbol,
-    value: holding.value,
-    weight: holding.weight,
-  }));
-  const health = analysis.healthScore;
-  const collectingText = (daysCollected: number) =>
-    `Collecting data — ${daysCollected}/14 days`;
-  const insufficientDays = risk.riskScore.status === "insufficient-data"
-    ? risk.riskScore.daysCollected
-    : risk.volatility.status === "insufficient-data"
-      ? risk.volatility.daysCollected
-      : risk.drawdown.status === "insufficient-data"
-        ? risk.drawdown.daysCollected
-        : 14;
-  const volatilityValue = risk.volatility.status === "ok"
-    ? `${risk.volatility.annualizedVolatility.toFixed(1)}%`
-    : collectingText(risk.volatility.daysCollected);
-  const drawdownValue = risk.drawdown.status === "ok"
-    ? `${risk.drawdown.maxDrawdown.toFixed(1)}%`
-    : collectingText(risk.drawdown.daysCollected);
-  const riskScoreValue = risk.riskScore.status === "ok"
-    ? `${risk.riskScore.score} / 100`
-    : collectingText(insufficientDays);
+function CardTitle({ title, subtitle }: { title: string; subtitle?: string }) {
+  return (
+    <div>
+      <h2 className="text-base font-semibold text-ink">{title}</h2>
+      {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+    </div>
+  );
+}
+
+function Ring({ value, label, tone = "stroke-brand-600" }: { value: number; label: string; tone?: string }) {
+  const clamped = Math.max(0, Math.min(100, value));
+  const radius = 36;
+  const circumference = 2 * Math.PI * radius;
+  return (
+    <div className="flex items-center gap-4">
+      <svg aria-hidden="true" className="h-24 w-24 shrink-0 -rotate-90" viewBox="0 0 96 96">
+        <circle cx="48" cy="48" fill="none" r={radius} className="stroke-slate-100" strokeWidth="8" />
+        <circle
+          cx="48"
+          cy="48"
+          fill="none"
+          r={radius}
+          className={tone}
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - clamped / 100)}
+          strokeLinecap="round"
+          strokeWidth="8"
+        />
+      </svg>
+      <div>
+        <p className="text-2xl font-semibold tabular-nums text-ink">{value.toFixed(0)}</p>
+        <p className="text-sm text-slate-500">{label}</p>
+      </div>
+    </div>
+  );
+}
+
+function RiskGauge({ data }: { data: DashboardData["riskScore"] }) {
+  if (data.status !== "ok") {
+    return (
+      <div className="flex flex-col items-center justify-center py-4">
+        <svg aria-hidden="true" className="h-28 w-48" viewBox="0 0 200 110">
+          <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" className="stroke-slate-200" strokeLinecap="round" strokeWidth="14" />
+        </svg>
+        <p className="mt-2 text-center text-sm text-slate-500">{collecting(data.daysCollected, data.daysRequired)}</p>
+      </div>
+    );
+  }
+  const clamped = Math.max(0, Math.min(100, data.riskScore));
+  const arcLength = Math.PI * 80;
+  return (
+    <div className="flex flex-col items-center py-2">
+      <svg aria-hidden="true" className="h-28 w-48" viewBox="0 0 200 110">
+        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" className="stroke-slate-100" strokeLinecap="round" strokeWidth="14" />
+        <path
+          d="M 20 100 A 80 80 0 0 1 180 100"
+          fill="none"
+          className="stroke-coral"
+          strokeDasharray={arcLength}
+          strokeDashoffset={arcLength * (1 - clamped / 100)}
+          strokeLinecap="round"
+          strokeWidth="14"
+        />
+      </svg>
+      <p className="-mt-6 text-3xl font-semibold tabular-nums text-ink">{data.riskScore.toFixed(0)}</p>
+      <span className={`mt-2 rounded-full px-3 py-1 text-xs font-semibold ${RISK_PILL[data.rating]}`}>{data.rating}</span>
+    </div>
+  );
+}
+
+function MetricTile({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-xl border border-slate-200/80 bg-white p-4">
+      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
+      <p className="mt-2 text-xl font-semibold tabular-nums text-ink">{value}</p>
+      {sub && <p className="mt-1 text-xs text-slate-500">{sub}</p>}
+    </div>
+  );
+}
+
+function ValueChart({ history }: { history: DashboardData["valueHistory"] }) {
+  if (history.length < 2) {
+    return <p className="py-12 text-center text-sm text-slate-500">Collecting data — at least two daily snapshots are needed to chart value over time.</p>;
+  }
+  const width = 600;
+  const height = 180;
+  const values = history.map((point) => point.totalValue);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const points = history.map((point, index) => {
+    const x = (index / (history.length - 1)) * width;
+    const y = height - ((point.totalValue - min) / span) * (height - 16) - 8;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const line = `M ${points.join(" L ")}`;
+  return (
+    <svg aria-label="Portfolio value over time" className="h-48 w-full" preserveAspectRatio="none" role="img" viewBox={`0 0 ${width} ${height}`}>
+      <path d={`${line} L ${width},${height} L 0,${height} Z`} className="fill-coral/10" />
+      <path d={line} fill="none" className="stroke-coral" strokeLinejoin="round" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function BarList({ items }: { items: Array<{ label: string; value: number; weight: number }> }) {
+  if (items.length === 0) return <p className="text-sm text-slate-500">No priced holdings yet.</p>;
+  return (
+    <ul className="space-y-4">
+      {items.map((item) => (
+        <li key={item.label}>
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium text-ink">{item.label}</span>
+            <span className="tabular-nums text-slate-600">{formatPercent(item.weight * 100)}</span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-full rounded-full bg-coral" style={{ width: `${Math.min(100, item.weight * 100)}%` }} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function InsightRow({ insight }: { insight: DashboardData["insights"][number] }) {
+  const warning = insight.severity === "warning";
+  const tone = warning ? "border-amber/30 bg-amber/10 text-ink" : "border-teal/30 bg-teal/10 text-ink";
+  return (
+    <div className={`flex gap-3 rounded-xl border p-4 text-sm leading-6 ${tone}`}>
+      <span aria-hidden="true" className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${warning ? "bg-amber" : "bg-teal"}`}>
+        {warning ? "!" : "i"}
+      </span>
+      <p>{insight.message}</p>
+    </div>
+  );
+}
+
+export function AnalysisDashboard({ data }: { data: DashboardData }) {
+  const { healthScore, riskScore, volatility, maxDrawdown } = data;
 
   return (
-    <div className="space-y-8">
-      <section>
-        <p className="page-eyebrow">Portfolio analysis</p>
-        <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{portfolioName}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">A deterministic view of allocation, exposure, and portfolio composition.</p>
-          </div>
-          <span className="w-fit rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">Deterministic analysis</span>
+    <div className="flex min-h-screen flex-col bg-cream md:flex-row">
+      <aside className="border-b border-slate-200/80 bg-white md:w-56 md:shrink-0 md:border-b-0 md:border-r md:px-4 md:py-6">
+        <div className="flex items-center gap-2 px-4 py-4 md:px-2 md:pt-0">
+          <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg bg-coral text-sm font-bold text-white">F</span>
+          <span className="text-base font-semibold text-ink">FINSI</span>
         </div>
-      </section>
+        <nav aria-label="Dashboard sections" className="flex gap-1 overflow-x-auto px-4 pb-3 md:mt-6 md:flex-col md:overflow-visible md:px-0 md:pb-0">
+          {NAV_ITEMS.map((item, index) => (
+            <span
+              aria-current={index === 0 ? "page" : undefined}
+              className={`shrink-0 rounded-lg px-3 py-2 text-sm font-medium ${index === 0 ? "bg-coral/10 text-coral" : "text-slate-600"}`}
+              key={item}
+            >
+              {item}
+            </span>
+          ))}
+        </nav>
+      </aside>
 
-      <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <span><strong className="font-semibold text-slate-800">Data source:</strong> saved holdings and your recorded price overrides.</span>
-        <span className="text-xs font-medium text-slate-500">No live market feed · No AI-generated output</span>
-      </div>
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <header>
+          <p className="text-xs font-semibold uppercase tracking-wider text-coral">Portfolio analysis</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">Overview</h1>
+        </header>
 
-      {unpricedHoldingCount > 0 && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
-          {unpricedHoldingCount} {unpricedHoldingCount === 1 ? "holding does" : "holdings do"} not have a price override. Those holdings remain visible but contribute zero value and weight until priced.
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <MetricTile label="Total value" value={formatCurrency(data.totalValue)} sub={`${data.holdingsCount} ${data.holdingsCount === 1 ? "holding" : "holdings"}`} />
+          <MetricTile label="Health rating" value={RATING_LABELS[healthScore.rating]} sub={`Score ${healthScore.score.toFixed(0)} / 100`} />
+          <MetricTile label="Max drawdown" value={maxDrawdown.status === "ok" ? formatPercent(maxDrawdown.maxDrawdownPct) : collecting(maxDrawdown.daysCollected, maxDrawdown.daysRequired)} />
+          <MetricTile label="Volatility (annualized)" value={volatility.status === "ok" ? formatPercent(volatility.annualizedVolatilityPct) : collecting(volatility.daysCollected, volatility.daysRequired)} />
         </div>
-      )}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          description="Based on the price overrides recorded for your holdings."
-          label="Portfolio value"
-          value={formatAmount(analysis.totalValue)}
-        />
-        <MetricCard
-          description={`Health rating: ${health.rating.replace("-", " ")}.`}
-          label="Portfolio health"
-          value={`${health.score.toFixed(0)} / 100`}
-        />
-        <MetricCard
-          description={scoreLabel(analysis.diversificationScore, {
-            low: "Unevenly distributed across holdings.",
-            medium: "Some distribution across holdings.",
-            high: "Evenly distributed across holdings.",
-          })}
-          label="Diversification"
-          value={`${analysis.diversificationScore.toFixed(0)} / 100`}
-        />
-        <MetricCard
-          description={scoreLabel(100 - analysis.concentrationScore, {
-            low: "A few holdings dominate value.",
-            medium: "Some holding concentration remains.",
-            high: "No single holding dominates value.",
-          })}
-          label="Concentration"
-          value={`${analysis.concentrationScore.toFixed(0)} / 100`}
-        />
-      </section>
-
-      <section className="grid gap-4 sm:grid-cols-3">
-        <MetricCard
-          description={risk.riskScore.status === "ok"
-            ? `Rating: ${risk.riskScore.rating}.`
-            : "Risk metrics are computed after enough daily snapshots."}
-          label="Risk Score"
-          value={riskScoreValue}
-        />
-        <MetricCard
-          description="Annualized population volatility of daily returns."
-          label="Volatility"
-          value={volatilityValue}
-        />
-        <MetricCard
-          description="Largest peak-to-trough decline in recorded portfolio value."
-          label="Max Drawdown"
-          value={drawdownValue}
-        />
-      </section>
-
-      <section className="grid gap-6 xl:grid-cols-2">
-        <article className="card">
-          <h2 className="section-title">Portfolio allocation</h2>
-          <p className="mt-1 text-sm text-slate-500">Value-weighted distribution of priced holdings.</p>
-          <div className="mt-6"><AllocationChart items={allocation} title="Allocation" /></div>
-        </article>
-        <article className="card">
-          <h2 className="section-title">Health score breakdown</h2>
-          <p className="mt-1 text-sm text-slate-500">Four equally weighted components determine your score.</p>
-          <dl className="mt-6 space-y-5">
-            {[
-              ["Diversification", health.diversificationComponent],
-              ["Concentration", health.concentrationComponent],
-              ["Sector spread", health.sectorExposureComponent],
-              ["Country spread", health.countryExposureComponent],
-            ].map(([label, score]) => (
-              <div key={label as string}>
-                <div className="flex items-center justify-between text-sm">
-                  <dt className="font-medium text-slate-700">{label}</dt>
-                  <dd className="tabular-nums text-slate-600">{(score as number).toFixed(0)} / 100</dd>
-                </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-                  <div className="h-full rounded-full bg-brand-600" style={{ width: `${score}%` }} />
-                </div>
-              </div>
-            ))}
-          </dl>
-        </article>
-      </section>
-
-      <section className="grid gap-6 xl:grid-cols-2">
-        <article className="card">
-          <h2 className="section-title">Sector exposure</h2>
-          <p className="mt-1 text-sm text-slate-500">Value allocation by asset sector.</p>
-          <div className="mt-6"><ExposureChart items={analysis.sectorExposure} title="Sector exposure" /></div>
-        </article>
-        <article className="card">
-          <h2 className="section-title">Country exposure</h2>
-          <p className="mt-1 text-sm text-slate-500">Value allocation by asset country.</p>
-          <div className="mt-6"><ExposureChart items={analysis.countryExposure} title="Country exposure" /></div>
-        </article>
-      </section>
-
-      <section className="card">
-        <h2 className="section-title">Insights</h2>
-        <p className="mt-1 text-sm text-slate-500">Rule-based observations from the deterministic analysis engine.</p>
-        <div className="mt-5 space-y-3">
-          {analysis.insights.length === 0 && (
-            <div className="flex gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-              <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-xs font-bold">✓</span>
-              <p><span className="font-semibold">Positive:</span> No current rule-based concentration flags were found.</p>
+        <div className="mt-6 grid gap-6 xl:grid-cols-3">
+          <Card className="xl:col-span-2">
+            <CardTitle title="Portfolio value" subtitle="Recorded daily snapshots" />
+            <div className="mt-6"><ValueChart history={data.valueHistory} /></div>
+          </Card>
+          <Card>
+            <CardTitle title="Risk score" subtitle="Blended from health, volatility and drawdown" />
+            <div className="mt-4">
+              <RiskGauge data={riskScore} />
             </div>
-          )}
-          {analysis.insights.map((insight) => {
-            const positive = insight.id === "balanced-distribution";
-            const tone = positive
-              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-              : insight.severity === "warning"
-                ? "border-amber-200 bg-amber-50 text-amber-900"
-                : "border-blue-200 bg-blue-50 text-blue-900";
-            const icon = positive ? "✓" : insight.severity === "warning" ? "!" : "i";
-            const label = positive ? "Positive" : insight.severity === "warning" ? "Warning" : "Info";
-            return (
-              <div className={`flex gap-3 rounded-lg border p-4 text-sm ${tone}`} key={insight.id}>
-                <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-xs font-bold">{icon}</span>
-                <p><span className="font-semibold">{label}:</span> {insight.message}</p>
-              </div>
-            );
-          })}
+          </Card>
         </div>
-      </section>
 
-      <section className="card overflow-hidden p-0">
-        <div className="border-b border-slate-200 p-6">
-          <h2 className="section-title">Holdings</h2>
-          <p className="mt-1 text-sm text-slate-500">Values are calculated solely from the saved price overrides.</p>
+        <div className="mt-6 grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+          <Card>
+            <CardTitle title="Health components" subtitle="Scores out of 100" />
+            <div className="mt-6 flex flex-col gap-6">
+              <Ring label="Diversification" value={data.diversificationScore} />
+              <Ring label="Concentration" value={data.concentrationScore} tone="stroke-teal" />
+            </div>
+          </Card>
+          <Card>
+            <CardTitle title="Asset class allocation" subtitle="Share of total value" />
+            <div className="mt-6"><BarList items={data.assetClassAllocation.map((item) => ({ label: item.assetClass, value: item.value, weight: item.weight }))} /></div>
+          </Card>
+          <Card>
+            <CardTitle title="Sector exposure" subtitle="Share of total value" />
+            <div className="mt-6"><BarList items={data.sectorExposure} /></div>
+          </Card>
         </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-[760px] w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-6 py-3 font-medium">Symbol</th>
-                <th className="px-6 py-3 font-medium">Asset name</th>
-                <th className="px-6 py-3 text-right font-medium">Quantity</th>
-                <th className="px-6 py-3 text-right font-medium">Price</th>
-                <th className="px-6 py-3 text-right font-medium">Value</th>
-                <th className="px-6 py-3 text-right font-medium">Weight</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {holdings.map((holding) => (
-                <tr className="text-slate-700" key={holding.id}>
-                  <td className="px-6 py-4 font-semibold text-slate-950">{holding.symbol}</td>
-                  <td className="px-6 py-4">{holding.name}</td>
-                  <td className="px-6 py-4 text-right tabular-nums">{formatAmount(holding.quantity)}</td>
-                  <td className="px-6 py-4 text-right tabular-nums">{holding.price === null ? "Not set" : formatAmount(holding.price)}</td>
-                  <td className="px-6 py-4 text-right tabular-nums">{formatAmount(holding.value)}</td>
-                  <td className="px-6 py-4 text-right tabular-nums">{(holding.weight * 100).toFixed(1)}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardTitle title="Insights" subtitle="Rule-based observations" />
+            <div className="mt-5 space-y-3">
+              {data.insights.length === 0 ? (
+                <p className="text-sm text-slate-500">No insights for this portfolio.</p>
+              ) : (
+                data.insights.map((insight) => <InsightRow insight={insight} key={insight.id} />)
+              )}
+            </div>
+          </Card>
+          <Card className="overflow-hidden p-0">
+            <div className="border-b border-slate-200/80 p-5 sm:p-6">
+              <CardTitle title="Asset holdings" subtitle="Value and weight by asset class" />
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[360px] text-left text-sm">
+                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-5 py-3 font-medium sm:px-6">Asset class</th>
+                    <th className="px-5 py-3 text-right font-medium sm:px-6">Value</th>
+                    <th className="px-5 py-3 text-right font-medium sm:px-6">Weight</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {data.assetClassAllocation.map((item) => (
+                    <tr className="text-slate-700" key={item.assetClass}>
+                      <td className="px-5 py-4 font-medium text-ink sm:px-6">{item.assetClass}</td>
+                      <td className="px-5 py-4 text-right tabular-nums sm:px-6">{formatCurrency(item.value)}</td>
+                      <td className="px-5 py-4 text-right tabular-nums sm:px-6">{formatPercent(item.weight * 100)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
         </div>
-      </section>
+
+        <footer className="mt-8 text-center text-xs text-slate-500">
+          Educational statistical analysis — not investment advice.
+        </footer>
+      </main>
     </div>
   );
 }

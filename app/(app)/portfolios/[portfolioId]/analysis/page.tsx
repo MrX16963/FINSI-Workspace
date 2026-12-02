@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnalysisDashboard } from "@/components/analysis/dashboard";
 import {
+  buildDashboardData,
   buildPortfolioAnalysis,
   calculateMaxDrawdown,
   calculateRiskScore,
@@ -52,31 +53,18 @@ export default async function PortfolioAnalysisPage({ params }: { params: Promis
   const assetsById = new Map(assets.map((asset) => [asset.id, asset]));
 
   const positions: PortfolioPosition[] = [];
-  const holdingRows = [];
-  let unpricedHoldingCount = 0;
 
   for (const holding of holdings) {
     const asset = assetsById.get(holding.asset_id);
     if (!asset) continue;
-    const price = holding.current_price_override === null ? null : Number(holding.current_price_override);
-    if (price === null) unpricedHoldingCount += 1;
-    const quantity = Number(holding.quantity);
-    const unitPrice = price ?? 0;
+    const price = holding.current_price_override === null ? 0 : Number(holding.current_price_override);
     positions.push({
       holdingId: holding.id,
-      quantity,
-      unitPrice,
+      quantity: Number(holding.quantity),
+      unitPrice: price,
       assetClass: asset.asset_class as PortfolioPosition["assetClass"],
       sector: asset.sector,
       country: asset.country,
-    });
-    holdingRows.push({
-      id: holding.id,
-      symbol: asset.symbol,
-      name: asset.name,
-      quantity,
-      price,
-      value: quantity * unitPrice,
     });
   }
 
@@ -104,27 +92,19 @@ export default async function PortfolioAnalysisPage({ params }: { params: Promis
   const volatility = calculateVolatility(snapshots);
   const drawdown = calculateMaxDrawdown(snapshots);
   const riskScore = calculateRiskScore(volatility, drawdown, analysis.healthScore.score);
-  const weightsByHoldingId = new Map(analysis.holdingWeights.map((holding) => [holding.holdingId, holding.weight]));
-  const dashboardHoldings = holdingRows
-    .map((holding) => ({ ...holding, weight: weightsByHoldingId.get(holding.id) ?? 0 }))
-    .sort((left, right) => right.value - left.value || left.symbol.localeCompare(right.symbol));
+  const data = buildDashboardData({
+    analysis,
+    holdingsCount: positions.length,
+    volatility,
+    drawdown,
+    riskScore,
+    snapshots,
+  });
 
   return (
     <div>
-      <Link className="text-sm font-medium text-brand-700 hover:underline" href={`/portfolios/${portfolioId}`}>← Back to portfolio</Link>
-      <div className="mt-4">
-        <AnalysisDashboard
-          analysis={analysis}
-          risk={{
-            volatility,
-            drawdown,
-            riskScore,
-          }}
-          holdings={dashboardHoldings}
-          portfolioName={portfolio.name}
-          unpricedHoldingCount={unpricedHoldingCount}
-        />
-      </div>
+      <Link className="m-4 inline-block text-sm font-medium text-brand-700 hover:underline md:m-0" href={`/portfolios/${portfolioId}`}>← Back to portfolio</Link>
+      <AnalysisDashboard data={data} />
     </div>
   );
 }
