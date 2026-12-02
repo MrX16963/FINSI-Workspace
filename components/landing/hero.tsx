@@ -50,7 +50,9 @@ export function Hero({ figures }: { figures: SampleFigures }) {
   const cardsScale = useTransform(scrollYProgress, [0, 1], [1, 0.9]);
 
   return (
+    <>
     <section ref={sectionRef} className="relative min-h-[200vh] bg-cream">
+
       <div className="sticky top-0 isolate flex min-h-screen flex-col overflow-hidden">
         <Image
           src="/images/hero-lifestyle.jpg"
@@ -111,6 +113,57 @@ export function Hero({ figures }: { figures: SampleFigures }) {
         </motion.div>
       </div>
     </section>
+
+    <section id="features" className="scroll-mt-24 bg-white px-6 py-24">
+      <div className="mx-auto max-w-6xl">
+        <h2 className="text-3xl font-bold tracking-tight text-slate-950">Features</h2>
+        <ul className="mt-8 grid gap-6 md:grid-cols-3">
+          <li className="rounded-2xl border border-slate-200 p-6">
+            <p className="font-semibold text-slate-950">Portfolio tracking</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Record holdings across several portfolios and keep quantities and prices in one place.</p>
+          </li>
+          <li className="rounded-2xl border border-slate-200 p-6">
+            <p className="font-semibold text-slate-950">Value history</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Track portfolio value snapshots over time from your own holdings.</p>
+          </li>
+          <li className="rounded-2xl border border-slate-200 p-6">
+            <p className="font-semibold text-slate-950">Composition view</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">See how your value is split across assets, asset classes, and sectors.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="risk-engine" className="scroll-mt-24 bg-slate-50 px-6 py-24">
+      <div className="mx-auto max-w-6xl">
+        <h2 className="text-3xl font-bold tracking-tight text-slate-950">Risk Engine</h2>
+        <p className="mt-4 max-w-2xl text-base leading-7 text-slate-700">
+          Finsi calculates a portfolio risk score and drawdown measures from your holdings and historical prices.
+          The same inputs always produce the same results.
+        </p>
+      </div>
+    </section>
+
+    <section id="methodology" className="scroll-mt-24 bg-white px-6 py-24">
+      <div className="mx-auto max-w-6xl">
+        <h2 className="text-3xl font-bold tracking-tight text-slate-950">Methodology</h2>
+        <p className="mt-4 max-w-2xl text-base leading-7 text-slate-700">
+          Analytics are deterministic and transparent. Every figure is derived from documented formulas applied to
+          your own data, with no hidden adjustments or model guesses.
+        </p>
+      </div>
+    </section>
+
+    <section id="security" className="scroll-mt-24 bg-slate-50 px-6 py-24">
+      <div className="mx-auto max-w-6xl">
+        <h2 className="text-3xl font-bold tracking-tight text-slate-950">Security</h2>
+        <p className="mt-4 max-w-2xl text-base leading-7 text-slate-700">
+          Your data is protected by row-level security, so each account can only read and change its own portfolios.
+          Finsi connects to your holdings in a read-only way and does not place trades.
+        </p>
+      </div>
+    </section>
+    </>
   );
 }
 

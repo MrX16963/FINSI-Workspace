@@ -10,14 +10,16 @@ import { GoogleSignInButton } from "@/components/google-sign-in-button";
 type Props = {
   action: (_: ActionState, formData: FormData) => Promise<ActionState>;
   mode: "login" | "signup";
+  initialError?: string;
 };
 
 const socialButtonClass =
   "glass-button flex w-full items-center justify-center gap-3 rounded-xl px-4 py-3 font-medium text-ink disabled:cursor-not-allowed disabled:opacity-60";
 
-export function AuthForm({ action, mode }: Props) {
+export function AuthForm({ action, mode, initialError }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const isSignup = mode === "signup";
+  const errorMessage = state.error ?? initialError;
 
   return (
     <main className="flex min-h-screen flex-col bg-white md:flex-row">
@@ -73,7 +75,7 @@ export function AuthForm({ action, mode }: Props) {
                   required
                 />
               </label>
-              {state.error && <p className="text-sm text-red-700" role="alert">{state.error}</p>}
+              {errorMessage && <p className="text-sm text-red-700" role="alert">{errorMessage}</p>}
               {state.success && <p className="text-sm text-emerald-700" role="status">{state.success}</p>}
               <button
                 className="glass-cta w-full rounded-xl px-4 py-3 font-semibold disabled:opacity-60"
