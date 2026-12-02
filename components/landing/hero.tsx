@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 
 const HEADLINE = "Calm, statistical clarity for your portfolio.";
 const TYPE_INTERVAL_MS = 45;
@@ -29,6 +29,21 @@ function useTypewriter(text: string, intervalMs: number): string {
 export function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
   const typed = useTypewriter(HEADLINE, TYPE_INTERVAL_MS);
+  const [pending, setPending] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  async function signInWithGoogle() {
+    setPending(true);
+    setAuthError(null);
+    const { error } = await createClient().auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
+    });
+    if (error) {
+      setAuthError(error.message);
+      setPending(false);
+    }
+  }
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end start"] });
   const contentOpacity = useTransform(scrollYProgress, [0, 0.6], [1, 0]);
   const contentY = useTransform(scrollYProgress, [0, 0.6], [0, -80]);
@@ -45,10 +60,12 @@ export function Hero() {
             ))}
           </nav>
           <div className="flex items-center gap-3 text-sm">
-            <Link className="font-medium text-slate-700 hover:text-slate-950" href="/login">Sign in</Link>
-            <Link className="rounded-full bg-coral px-4 py-2 font-semibold text-white shadow-sm hover:opacity-90" href="/signup">
+            <button type="button" disabled={pending} onClick={signInWithGoogle} className="font-medium text-slate-700 hover:text-slate-950 disabled:opacity-60">
+              Sign in
+            </button>
+            <button type="button" disabled={pending} onClick={signInWithGoogle} className="rounded-full bg-coral px-4 py-2 font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-60">
               Get Started
-            </Link>
+            </button>
           </div>
         </header>
 
@@ -65,13 +82,14 @@ export function Hero() {
             Record your holdings and review transparent, deterministic analytics built on your own data.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link className="rounded-full bg-coral px-6 py-3 font-semibold text-white shadow-sm hover:opacity-90" href="/signup">
-              Get Started
-            </Link>
-            <Link className="rounded-full border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-800 hover:bg-slate-50" href="/login">
-              Sign in
-            </Link>
+            <button type="button" disabled={pending} onClick={signInWithGoogle} className="rounded-full bg-coral px-6 py-3 font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-60">
+              {pending ? "Redirecting..." : "Get Started with Google"}
+            </button>
+            <button type="button" disabled={pending} onClick={signInWithGoogle} className="rounded-full border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60">
+              Sign in with Google
+            </button>
           </div>
+          {authError && <p role="alert" className="mt-4 text-sm text-red-700">{authError}</p>}
 
           <div className="relative mt-14 h-[320px] w-full max-w-4xl overflow-hidden rounded-3xl bg-gradient-to-br from-slate-200 via-cream to-teal/30 shadow-xl sm:h-[380px]">
             <motion.div style={{ scale: cardsScale }} className="absolute inset-0">
