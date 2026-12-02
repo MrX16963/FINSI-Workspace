@@ -2,17 +2,24 @@
 -- Triggers still fire because trigger execution does not depend on EXECUTE grants for the invoking role.
 revoke execute on function public.handle_new_user() from anon, authenticated;
 
--- prune_historical_prices is not defined in the migrations in this repository.
--- Guarded so this migration applies cleanly when the function is absent.
+-- prune_historical_prices may exist with several argument lists (overloads), so revoke from every
+-- overload found in pg_proc. When the function is absent the loop body never runs and the migration
+-- still applies cleanly.
 do $$
+declare
+  fn record;
 begin
-  if exists (
-    select 1
+  for fn in
+    select p.oid, p.proname
     from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.proname = 'prune_historical_prices'
-  ) then
-    execute 'revoke execute on function public.prune_historical_prices() from anon, authenticated';
-  end if;
+  loop
+    execute format(
+      'revoke execute on function public.%I(%s) from anon, authenticated',
+      fn.proname,
+      pg_get_function_identity_arguments(fn.oid)
+    );
+  end loop;
 end
 $$;
