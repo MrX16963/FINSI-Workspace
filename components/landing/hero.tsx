@@ -2,7 +2,7 @@
 
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { signInWithGoogle } from "@/lib/auth/google";
 
 const HEADLINE = "Calm, statistical clarity for your portfolio.";
 const TYPE_INTERVAL_MS = 45;
@@ -32,15 +32,12 @@ export function Hero() {
   const [pending, setPending] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  async function signInWithGoogle() {
+  async function startGoogleAuth() {
     setPending(true);
     setAuthError(null);
-    const { error } = await createClient().auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
-    if (error) {
-      setAuthError(error.message);
+    const message = await signInWithGoogle();
+    if (message) {
+      setAuthError(message);
       setPending(false);
     }
   }
@@ -60,10 +57,10 @@ export function Hero() {
             ))}
           </nav>
           <div className="flex items-center gap-3 text-sm">
-            <button type="button" disabled={pending} onClick={signInWithGoogle} className="font-medium text-slate-700 hover:text-slate-950 disabled:opacity-60">
+            <button type="button" disabled={pending} onClick={startGoogleAuth} className="font-medium text-slate-700 hover:text-slate-950 disabled:opacity-60">
               Sign in
             </button>
-            <button type="button" disabled={pending} onClick={signInWithGoogle} className="rounded-full bg-coral px-4 py-2 font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-60">
+            <button type="button" disabled={pending} onClick={startGoogleAuth} className="rounded-full bg-coral px-4 py-2 font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-60">
               Get Started
             </button>
           </div>
@@ -82,10 +79,10 @@ export function Hero() {
             Record your holdings and review transparent, deterministic analytics built on your own data.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <button type="button" disabled={pending} onClick={signInWithGoogle} className="rounded-full bg-coral px-6 py-3 font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-60">
+            <button type="button" disabled={pending} onClick={startGoogleAuth} className="rounded-full bg-coral px-6 py-3 font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-60">
               {pending ? "Redirecting..." : "Get Started with Google"}
             </button>
-            <button type="button" disabled={pending} onClick={signInWithGoogle} className="rounded-full border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60">
+            <button type="button" disabled={pending} onClick={startGoogleAuth} className="rounded-full border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60">
               Sign in with Google
             </button>
           </div>
