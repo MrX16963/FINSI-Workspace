@@ -29,7 +29,7 @@ export async function loadUserDashboard(supabase: ServerSupabase): Promise<Dashb
   const assetIds = [...new Set(holdings.map((holding) => holding.asset_id))];
   const { data: assets, error: assetsError } = await supabase
     .from("assets")
-    .select("id, asset_class, sector, country")
+    .select("id, asset_type, sector, country")
     .in("id", assetIds);
   if (assetsError) throw new Error(assetsError.message);
 

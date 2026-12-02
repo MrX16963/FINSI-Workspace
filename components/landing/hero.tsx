@@ -104,7 +104,7 @@ export function Hero({ figures }: { figures: SampleFigures }) {
           <div className="relative mt-14 h-[320px] w-full max-w-4xl overflow-hidden rounded-3xl sm:h-[380px]">
             <motion.div style={{ scale: cardsScale }} className="absolute inset-0">
               <FloatingCard className="left-4 top-8 sm:left-10" title="Portfolio Risk Score" value={`${figures.riskScore} / 100`} note={figures.riskRating} accent="text-amber" />
-              <FloatingCard className="bottom-8 right-4 sm:right-10" title="Downside Protection" value={`Max drawdown −${Math.round(figures.maxDrawdownPct)}%`} note="Rolling 1 year" accent="text-teal" />
+              <FloatingCard className="bottom-8 right-4 sm:right-10" title="Downside Protection" value={`Max drawdown −${Math.round(figures.maxDrawdownPct)}%`} note="Sample 30-day window" accent="text-teal" />
               <p className="absolute bottom-3 left-4 text-xs text-slate-500">Sample data</p>
             </motion.div>
           </div>

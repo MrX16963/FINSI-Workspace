@@ -9,16 +9,18 @@ export type HoldingRow = {
   current_price_override: number | string | null;
 };
 
+/** Canonical `assets.asset_type` enum from supabase/migrations/20261101150000_initial_finsi.sql. */
 export type AssetRow = {
   id: string;
-  asset_class: string;
+  asset_type: string;
   sector: string | null;
   country: string | null;
 };
 
-function isAssetClass(value: string): value is PortfolioPosition["assetClass"] {
-  return (ASSET_CLASSES as readonly string[]).includes(value);
-}
+const ASSET_TYPE_TO_CLASS: Readonly<Record<string, PortfolioPosition["assetClass"]>> = {
+  stock: "equities",
+  etf: "equities",
+};
 
 /** Maps holding rows to engine positions. Holdings whose asset row is missing are skipped. */
 export function mapHoldingsToPositions(holdings: readonly HoldingRow[], assets: readonly AssetRow[]): PortfolioPosition[] {
@@ -28,14 +30,15 @@ export function mapHoldingsToPositions(holdings: readonly HoldingRow[], assets: 
   for (const holding of holdings) {
     const asset = assetsById.get(holding.asset_id);
     if (!asset) continue;
-    if (!isAssetClass(asset.asset_class)) {
-      throw new Error(`Unsupported asset class "${asset.asset_class}" for asset ${asset.id}`);
+    const assetClass = ASSET_TYPE_TO_CLASS[asset.asset_type];
+    if (!assetClass) {
+      throw new Error(`Unsupported asset type "${asset.asset_type}" for asset ${asset.id}`);
     }
     positions.push({
       holdingId: holding.id,
       quantity: Number(holding.quantity),
       unitPrice: holding.current_price_override === null ? 0 : Number(holding.current_price_override),
-      assetClass: asset.asset_class,
+      assetClass,
       sector: asset.sector,
       country: asset.country,
     });
