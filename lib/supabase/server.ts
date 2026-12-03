@@ -1,12 +1,14 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { requireSupabaseEnvironment } from "@/lib/supabase/env";
 
 export async function createClient() {
   const cookieStore = await cookies();
+  const environment = requireSupabaseEnvironment();
 
   return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    environment.url,
+    environment.key,
     {
       cookies: {
         getAll() {

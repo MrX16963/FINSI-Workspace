@@ -2,9 +2,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/actions";
 import { createClient } from "@/lib/supabase/server";
+import { SupabaseConfigurationError } from "@/lib/supabase/env";
 
 export default async function ApplicationLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const supabase = await createClient();
+  let supabase;
+  try {
+    supabase = await createClient();
+  } catch (error) {
+    if (error instanceof SupabaseConfigurationError) redirect("/login");
+    throw error;
+  }
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 

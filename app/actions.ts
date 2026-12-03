@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { SupabaseConfigurationError } from "@/lib/supabase/env";
 import { buildHoldingDrafts } from "@/lib/portfolio-creation";
 import {
   formatValidationError,
@@ -27,7 +28,15 @@ export async function signIn(_: ActionState, formData: FormData): Promise<Action
   const password = String(formData.get("password") ?? "");
   if (!email || !password) return { error: "Enter your email address and password." };
 
-  const supabase = await createClient();
+  let supabase;
+  try {
+    supabase = await createClient();
+  } catch (error) {
+    if (error instanceof SupabaseConfigurationError) {
+      return { error: "Authentication is temporarily unavailable." };
+    }
+    throw error;
+  }
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: error.message };
   redirect("/dashboard");
@@ -38,7 +47,15 @@ export async function signUp(_: ActionState, formData: FormData): Promise<Action
   const password = String(formData.get("password") ?? "");
   if (!email || password.length < 8) return { error: "Use an email address and a password of at least 8 characters." };
 
-  const supabase = await createClient();
+  let supabase;
+  try {
+    supabase = await createClient();
+  } catch (error) {
+    if (error instanceof SupabaseConfigurationError) {
+      return { error: "Authentication is temporarily unavailable." };
+    }
+    throw error;
+  }
   const origin = (await headers()).get("origin");
   if (!origin) return { error: "Unable to determine the confirmation redirect URL." };
   const { error } = await supabase.auth.signUp({
