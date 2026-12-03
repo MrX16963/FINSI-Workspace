@@ -44,8 +44,17 @@ export default async function PortfolioAnalysisPage({ params }: { params: Promis
     );
   }
 
-  const missingPriceHoldings = holdings.filter((holding) => holding.current_price_override === null);
-  if (missingPriceHoldings.length === holdings.length) {
+  const assetIds = holdings.map((holding) => holding.asset_id);
+  const { data: assets, error: assetsError } = await supabase
+    .from("assets")
+    .select("id, symbol, name, asset_type, asset_class, sector, country")
+    .in("id", assetIds);
+  if (assetsError) throw new Error(assetsError.message);
+
+  const positions = mapHoldingsToPositions(holdings, assets);
+  const skippedCount = holdings.length - positions.length;
+
+  if (positions.length === 0 && holdings.length > 0) {
     return (
       <div className="mx-auto max-w-2xl">
         <Link className="text-sm font-medium text-brand-700 hover:underline" href={`/portfolios/${portfolioId}`}>← Back to portfolio</Link>
@@ -54,22 +63,11 @@ export default async function PortfolioAnalysisPage({ params }: { params: Promis
           <p className="mx-auto mt-3 max-w-md text-slate-600">
             Add a price override to at least one holding to generate portfolio analysis.
           </p>
-          <Link className="button mt-6" href={`/portfolios/${portfolioId}`}>Manage portfolio</Link>
+          <Link className="button mt-6" href={`/portfolios/${portfolioId}`}>Manage holdings</Link>
         </div>
       </div>
     );
   }
-
-  const pricedHoldings = holdings.filter((holding) => holding.current_price_override !== null);
-  const missingPriceCount = missingPriceHoldings.length;
-  const assetIds = pricedHoldings.map((holding) => holding.asset_id);
-  const { data: assets, error: assetsError } = await supabase
-    .from("assets")
-    .select("id, symbol, name, asset_type, asset_class, sector, country")
-    .in("id", assetIds);
-  if (assetsError) throw new Error(assetsError.message);
-
-  const positions = mapHoldingsToPositions(pricedHoldings, assets);
 
   const analysis = buildPortfolioAnalysis(positions);
   try {
@@ -82,7 +80,7 @@ export default async function PortfolioAnalysisPage({ params }: { params: Promis
       analysis.concentrationScore,
     );
   } catch (error) {
-    console.error('Failed to record daily snapshot:', error);
+    console.error("Failed to record daily snapshot:", error);
   }
 
   const { data: snapshotRows, error: snapshotError } = await supabase
@@ -110,18 +108,12 @@ export default async function PortfolioAnalysisPage({ params }: { params: Promis
 
   return (
     <div>
-      <Link className="m-4 inline-block text-sm font-medium text-brand-700 hover:underline md:m-0" href={`/portfolios/${portfolioId}`}>← Back to portfolio</Link>
-      {missingPriceCount > 0 && (
-        <div className="mx-4 mb-4 md:mx-0">
-          <input id="missing-price-warning" className="peer sr-only" type="checkbox" />
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-amber/30 bg-amber/10 px-4 py-3 text-sm text-ink peer-checked:hidden" role="alert">
-            <p>{missingPriceCount} holding(s) have no price recorded and are excluded from this analysis.</p>
-            <label className="cursor-pointer rounded px-2 py-1 font-semibold text-slate-600 hover:bg-white/60" htmlFor="missing-price-warning" aria-label="Dismiss warning">
-              ×
-            </label>
-          </div>
+      {skippedCount > 0 && (
+        <div className="mx-4 mb-4 rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-900 md:mx-0" role="alert">
+          <p>{skippedCount} holding(s) have no price recorded and are excluded from this analysis.</p>
         </div>
       )}
+      <Link className="m-4 inline-block text-sm font-medium text-brand-700 hover:underline md:m-0" href={`/portfolios/${portfolioId}`}>← Back to portfolio</Link>
       <AnalysisDashboard data={data} />
     </div>
   );
