@@ -8,14 +8,6 @@ export default async function ApplicationLayout({ children }: Readonly<{ childre
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .select("experience_level")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!profile?.experience_level) redirect("/onboarding");
-
   return (
     <div className="min-h-screen">
       <header className="border-b border-slate-800 bg-slate-950 text-white shadow-sm">
