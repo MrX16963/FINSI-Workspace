@@ -1,0 +1,7 @@
+win:
+  target:
+    - target: portable
+      arch:
+        - x64
+publish:
+  - provider: github

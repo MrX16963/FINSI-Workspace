@@ -37,3 +37,59 @@ npm run lint
 npm test
 npm run build
 ```
+
+## Windows desktop app
+
+FINSI Desktop wraps the unchanged Next.js application in Electron and runs the standalone Next server on a loopback-only local port. The desktop and web builds use the same Supabase project.
+
+For local desktop development:
+
+```bash
+npm install
+npm run desktop:dev
+```
+
+Build a Windows installer and portable app:
+
+```bash
+npm run desktop:icons
+npm run desktop:installer
+npm run desktop:portable
+```
+
+Artifacts are written to `dist/`. `desktop:installer` creates an NSIS installer and `desktop:portable` creates a portable `.exe`.
+
+### Desktop environment
+
+Keep secrets out of source control. Supabase browser values must be available at build time because Next.js embeds `NEXT_PUBLIC_*` values:
+
+```text
+NEXT_PUBLIC_SUPABASE_URL=<Supabase URL>
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key>
+```
+
+Set those in the shell or CI environment before building. The desktop app can also use a separate runtime file at:
+
+```text
+%APPDATA%\FINSI\finsi.env
+```
+
+Use `KEY=value` entries in that file for runtime server configuration. Do not place private service-role keys in desktop builds or `NEXT_PUBLIC_*` variables.
+
+### Updating from GitHub Releases
+
+Electron can use GitHub Releases only when releases contain electron-builder metadata and the platform artifacts. `package.json` is configured with the GitHub provider.
+
+For local publishing:
+
+```bash
+set GH_TOKEN=github_pat_or_token
+npm run desktop:installer
+npx electron-builder --win --publish always
+```
+
+`GH_TOKEN` is build/publish-time only and must not be added to application source or `.env` files. The default GitHub repository is `MrX16963/FINSI-Workspace`; change `build.publish.owner` and `build.publish.repo` if ownership changes.
+
+Code signing is optional on a local build. For signed production releases, CI may configure `CSC_LINK` and `CSC_KEY_PASSWORD` as protected build secrets. If signing credentials are not configured, electron-builder produces unsigned Windows artifacts.
+
+The app checks for updates after startup and exposes **Check for updates** plus **Restart and update** on the Profile page.
