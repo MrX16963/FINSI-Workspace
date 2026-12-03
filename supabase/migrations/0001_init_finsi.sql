@@ -226,6 +226,21 @@ create policy "snapshots_insert_own" on public.portfolio_value_snapshots
         and portfolios.user_id = auth.uid()
     )
   );
+create policy "snapshots_update_own" on public.portfolio_value_snapshots
+  for update using (
+    exists (
+      select 1 from public.portfolios
+      where portfolios.id = portfolio_value_snapshots.portfolio_id
+        and portfolios.user_id = auth.uid()
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.portfolios
+      where portfolios.id = portfolio_value_snapshots.portfolio_id
+        and portfolios.user_id = auth.uid()
+    )
+  );
 
 -- Security-definer helpers must not be callable through the API roles.
 -- Triggers still fire because trigger execution does not depend on EXECUTE grants for the invoking role.

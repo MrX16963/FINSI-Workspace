@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildSampleFigures, mapHoldingsToPositions } from "../lib/analytics";
 
 describe("mapHoldingsToPositions", () => {
-  it("converts numeric strings, treats a null price as zero, and skips holdings without an asset", () => {
+  it("converts numeric strings and skips holdings with null prices or without an asset", () => {
     const positions = mapHoldingsToPositions(
       [
         { id: "h1", asset_id: "a1", quantity: "2.5", current_price_override: "10" },
@@ -17,7 +17,6 @@ describe("mapHoldingsToPositions", () => {
 
     expect(positions).toEqual([
       { holdingId: "h1", quantity: 2.5, unitPrice: 10, assetClass: "equities", sector: "Tech", country: "US" },
-      { holdingId: "h2", quantity: 3, unitPrice: 0, assetClass: "fixed_income", sector: null, country: null },
     ]);
   });
 

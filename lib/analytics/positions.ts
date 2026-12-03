@@ -21,12 +21,13 @@ function isAssetClass(value: string): value is PortfolioPosition["assetClass"] {
   return (ASSET_CLASSES as readonly string[]).includes(value);
 }
 
-/** Maps holding rows to engine positions. Holdings whose asset row is missing are skipped. */
+/** Maps holding rows to engine positions. Holdings with no price or no asset row are skipped. */
 export function mapHoldingsToPositions(holdings: readonly HoldingRow[], assets: readonly AssetRow[]): PortfolioPosition[] {
   const assetsById = new Map(assets.map((asset) => [asset.id, asset]));
   const positions: PortfolioPosition[] = [];
 
   for (const holding of holdings) {
+    if (holding.current_price_override === null) continue;
     const asset = assetsById.get(holding.asset_id);
     if (!asset) continue;
     if (!isAssetClass(asset.asset_class)) {
@@ -35,7 +36,7 @@ export function mapHoldingsToPositions(holdings: readonly HoldingRow[], assets: 
     positions.push({
       holdingId: holding.id,
       quantity: Number(holding.quantity),
-      unitPrice: holding.current_price_override === null ? 0 : Number(holding.current_price_override),
+      unitPrice: Number(holding.current_price_override),
       assetClass: asset.asset_class,
       sector: asset.sector,
       country: asset.country,

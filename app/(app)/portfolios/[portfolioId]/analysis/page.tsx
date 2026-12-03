@@ -50,7 +50,7 @@ export default async function PortfolioAnalysisPage({ params }: { params: Promis
       <div className="mx-auto max-w-2xl">
         <Link className="text-sm font-medium text-brand-700 hover:underline" href={`/portfolios/${portfolioId}`}>← Back to portfolio</Link>
         <div className="card mt-6 text-center">
-          <h1 className="text-2xl font-bold">Price overrides required</h1>
+          <h1 className="text-2xl font-bold">No prices recorded yet</h1>
           <p className="mx-auto mt-3 max-w-md text-slate-600">
             This portfolio has no recorded current prices. Add at least one price override before running the analysis.
           </p>
@@ -72,14 +72,18 @@ export default async function PortfolioAnalysisPage({ params }: { params: Promis
   const positions = mapHoldingsToPositions(pricedHoldings, assets);
 
   const analysis = buildPortfolioAnalysis(positions);
-  await recordDailySnapshot(
-    supabase,
-    portfolioId,
-    analysis.totalValue,
-    analysis.healthScore.score,
-    analysis.diversificationScore,
-    analysis.concentrationScore,
-  );
+  try {
+    await recordDailySnapshot(
+      supabase,
+      portfolioId,
+      analysis.totalValue,
+      analysis.healthScore.score,
+      analysis.diversificationScore,
+      analysis.concentrationScore,
+    );
+  } catch (error) {
+    console.error('Failed to record daily snapshot:', error);
+  }
 
   const { data: snapshotRows, error: snapshotError } = await supabase
     .from("portfolio_value_snapshots")
