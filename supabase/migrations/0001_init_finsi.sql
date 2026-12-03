@@ -160,6 +160,8 @@ alter table public.portfolio_value_snapshots enable row level security;
 
 create policy "profiles_select_own" on public.profiles
   for select using (id = auth.uid());
+create policy "profiles_insert_own" on public.profiles
+  for insert with check (id = auth.uid());
 create policy "profiles_update_own" on public.profiles
   for update using (id = auth.uid());
 
@@ -224,3 +226,28 @@ create policy "snapshots_insert_own" on public.portfolio_value_snapshots
         and portfolios.user_id = auth.uid()
     )
   );
+
+-- Security-definer helpers must not be callable through the API roles.
+-- Triggers still fire because trigger execution does not depend on EXECUTE grants for the invoking role.
+revoke execute on function public.handle_new_user() from anon, authenticated;
+
+-- Revoke from every overload found in pg_proc. The loop body never runs if the
+-- historical-prices helper does not exist, so the migration remains self-contained.
+do $$
+declare
+  fn record;
+begin
+  for fn in
+    select p.oid, p.proname
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'prune_historical_prices'
+  loop
+    execute format(
+      'revoke execute on function public.%I(%s) from anon, authenticated',
+      fn.proname,
+      pg_get_function_identity_arguments(fn.oid)
+    );
+  end loop;
+end
+$$;
