@@ -52,7 +52,7 @@ export default async function PortfolioAnalysisPage({ params }: { params: Promis
         <div className="card mt-6 text-center">
           <h1 className="text-2xl font-bold">No prices recorded yet</h1>
           <p className="mx-auto mt-3 max-w-md text-slate-600">
-            This portfolio has no recorded current prices. Add at least one price override before running the analysis.
+            Add a price override to at least one holding to generate portfolio analysis.
           </p>
           <Link className="button mt-6" href={`/portfolios/${portfolioId}`}>Manage portfolio</Link>
         </div>
