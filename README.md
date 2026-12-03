@@ -37,3 +37,13 @@ npm run lint
 npm test
 npm run build
 ```
+
+## Public deployment and updates
+
+The public landing page is deployed through the GitHub Pages workflow in
+`.github/workflows/deploy-pages.yml`. Desktop application builds and updates
+are distributed through [GitHub Releases](https://github.com/MrX16963/FINSI-Workspace/releases).
+
+FINSI does not use Vercel for hosting or updates. Run the Next.js application
+locally for development, and use the GitHub Pages and GitHub Releases workflows
+for public web and desktop distribution.
