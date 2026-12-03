@@ -86,7 +86,7 @@
         "nsis",
         "portable"
       ],
-      "icon": "build/icon.ico",
+      "icon": "build/icon.png",
       "artifactName": "FINSI-${version}-${os}-${arch}.${ext}"
     },
     "nsis": {
