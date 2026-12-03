@@ -7,7 +7,7 @@ import {
   calculateMaxDrawdown,
   calculateRiskScore,
   calculateVolatility,
-  type PortfolioPosition,
+  mapHoldingsToPositions,
   type ValueSnapshot,
 } from "@/lib/analytics";
 import { recordDailySnapshot } from "@/lib/analytics/snapshots";
@@ -47,26 +47,11 @@ export default async function PortfolioAnalysisPage({ params }: { params: Promis
   const assetIds = holdings.map((holding) => holding.asset_id);
   const { data: assets, error: assetsError } = await supabase
     .from("assets")
-    .select("id, symbol, name, asset_class, sector, country")
+    .select("id, symbol, name, asset_type, asset_class, sector, country")
     .in("id", assetIds);
   if (assetsError) throw new Error(assetsError.message);
-  const assetsById = new Map(assets.map((asset) => [asset.id, asset]));
 
-  const positions: PortfolioPosition[] = [];
-
-  for (const holding of holdings) {
-    const asset = assetsById.get(holding.asset_id);
-    if (!asset) continue;
-    const price = holding.current_price_override === null ? 0 : Number(holding.current_price_override);
-    positions.push({
-      holdingId: holding.id,
-      quantity: Number(holding.quantity),
-      unitPrice: price,
-      assetClass: asset.asset_class as PortfolioPosition["assetClass"],
-      sector: asset.sector,
-      country: asset.country,
-    });
-  }
+  const positions = mapHoldingsToPositions(holdings, assets);
 
   const analysis = buildPortfolioAnalysis(positions);
   await recordDailySnapshot(

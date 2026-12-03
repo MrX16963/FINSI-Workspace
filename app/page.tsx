@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Hero } from "@/components/landing/hero";
+import { buildSampleFigures } from "@/lib/analytics/sample-portfolio";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function HomePage() {
@@ -8,5 +9,5 @@ export default async function HomePage() {
 
   if (user) redirect("/dashboard");
 
-  return <Hero />;
+  return <Hero figures={buildSampleFigures()} />;
 }

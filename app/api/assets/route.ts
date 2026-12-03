@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
 
   const query = (request.nextUrl.searchParams.get("q") ?? "").trim();
   const safeQuery = query.replace(/[^a-zA-Z0-9 .-]/g, "").slice(0, 50);
-  let assetQuery = supabase.from("assets").select("id, symbol, name, asset_type").order("symbol").limit(10);
+  let assetQuery = supabase.from("assets").select("id, symbol, name, asset_type, asset_class").order("symbol").limit(10);
   if (safeQuery) {
     assetQuery = assetQuery.or(`symbol.ilike.%${safeQuery}%,name.ilike.%${safeQuery}%`);
   }

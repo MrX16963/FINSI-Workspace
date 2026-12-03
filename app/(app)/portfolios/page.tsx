@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { CreatePortfolioForm, PortfolioActions } from "@/components/portfolio-form";
+import { PortfolioActions } from "@/components/portfolio-form";
+import { PortfolioCreationForm } from "@/components/portfolio-creation-form";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function PortfoliosPage() {
@@ -15,7 +16,7 @@ export default async function PortfoliosPage() {
       <p className="page-eyebrow">Portfolio organization</p>
       <h1 className="page-title">Portfolios</h1>
       <p className="page-description">Separate goals, accounts, or strategies into clear, reviewable portfolios.</p>
-      <CreatePortfolioForm />
+      <PortfolioCreationForm />
       <section className="mt-10">
         <div className="flex items-center justify-between gap-4">
           <h2 className="section-title">Saved portfolios</h2>
