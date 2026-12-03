@@ -142,7 +142,7 @@ describe("deterministic portfolio composition", () => {
     }));
 
     expect(calculateConcentrationScore(equal)).toBe(50);
-    expect(calculateDiversificationScore(equal)).toBe(0);
+    expect(calculateDiversificationScore(equal)).toBe(100);
   });
 
   it("clamps and rates portfolio health thresholds", () => {
@@ -165,9 +165,9 @@ describe("deterministic portfolio composition", () => {
       },
     ]);
 
-    // 0 diversification + 50 concentration + 50 sector spread + 50 country spread = 150 / 4.
-    expect(health.score).toBe(37.5);
-    expect(health.rating).toBe("needs-attention");
+    // 100 diversification + 50 concentration + 50 sector spread + 50 country spread = 250 / 4.
+    expect(health.score).toBe(62.5);
+    expect(health.rating).toBe("solid");
   });
 
   it("generates deterministic threshold insights", () => {
