@@ -165,10 +165,11 @@ export function calculateConcentrationScore(positions: readonly BasicPosition[])
 
 export function calculateDiversificationScore(positions: readonly BasicPosition[]): number {
   const weights = calculateHoldingWeights(positions).filter((holding) => holding.weight > 0);
-  if (weights.length < 2) return 0;
+  const valuedHoldings = weights.length;
+  if (valuedHoldings < 2) return 0;
 
   const effectiveHoldingCount = 1 / weights.reduce((sum, holding) => sum + holding.weight ** 2, 0);
-  return ((effectiveHoldingCount - weights.length) / (weights.length - 1)) * 100;
+  return 100 * (effectiveHoldingCount - 1) / (valuedHoldings - 1);
 }
 
 export function getPortfolioHealthRating(score: number): PortfolioHealthRating {
